@@ -3,12 +3,31 @@
     import Icon from "./Icon.svelte";
     import { fly } from "svelte/transition";
     import { onMount } from "svelte";
-    let ready = false;
-    onMount(() => (ready = true));
+    import { fetchDownloadCount, packageNames } from "$lib/downloads.js";
+
     export let data;
+    let ready = false;
     let hoveredBox = null;
-    // download counts, written by scripts/downloads.mjs at build time
-    $: stats = data.stats ?? {};
+    let liveStats = {};
+    $: stats = { ...data.stats, ...liveStats };
+
+    async function refreshCount(name, signal) {
+        try {
+            liveStats[name] = await fetchDownloadCount(name, { signal });
+        } catch {
+            // Keep the build-time count when Shields is unavailable.
+        }
+    }
+
+    onMount(() => {
+        ready = true;
+        const controller = new AbortController();
+        for (const name of packageNames(data.projects)) {
+            refreshCount(name, controller.signal);
+        }
+        return () => controller.abort();
+    });
+
     export function heavyBounceOut(t) {
         const a = 4.0 / 11.0;
         const b = 8.0 / 11.0;

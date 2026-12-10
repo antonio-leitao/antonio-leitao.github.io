@@ -13,7 +13,7 @@ export const load = async ({ fetch }) => {
     const statsResponse = await fetch("/stats.json");
     if (statsResponse.ok) stats = await statsResponse.json();
   } catch {
-    // no counts this build — the manifest just leaves those cells empty
+    // The Projects page can still fetch counts when the snapshot is missing.
   }
 
   return {
